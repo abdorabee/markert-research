@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Primius.ai — Combined Audit & Psychology Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#07080f;--bg2:#0d1017;--card:#111827;--accent:#7c3aed;--accent2:#06b6d4;--red:#ef4444;--orange:#f59e0b;--green:#10b981;--blue:#3b82f6;--text:#f1f5f9;--muted:#94a3b8;--border:#1e293b;--glass:rgba(255,255,255,.03)}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);line-height:1.6;overflow-x:hidden}
+.container{max-width:1400px;margin:0 auto;padding:0 20px}
+
+/* Hero */
+.hero{text-align:center;padding:52px 0 40px;position:relative;overflow:hidden}
+.hero::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 0%,rgba(124,58,237,.12),transparent 70%);pointer-events:none}
+.hero h1{font-size:2.2rem;font-weight:800;background:linear-gradient(135deg,#fff 30%,var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.hero .sub{color:var(--muted);margin:8px 0 0;font-size:1rem}
+
+/* Score banner */
+.score-banner{display:flex;justify-content:center;gap:12px;margin:28px 0 0;flex-wrap:wrap}
+.score-pill{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px 24px}
+.score-pill .val{font-size:2rem;font-weight:800;line-height:1}
+.score-pill .meta{text-align:left}
+.score-pill .meta .label{font-size:.72rem;text-transform:uppercase;letter-spacing:1px;color:var(--muted)}
+.score-pill .meta .desc{font-size:.82rem;color:var(--text)}
+.grade-f .val{color:var(--red)}
+.grade-c .val{color:var(--orange)}
+.grade-a .val{color:var(--green)}
+
+/* Nav tabs */
+.nav{display:flex;justify-content:center;gap:4px;margin:36px 0 28px;flex-wrap:wrap}
+.nav-btn{padding:9px 18px;border-radius:8px;cursor:pointer;font-size:.84rem;font-weight:500;background:var(--glass);border:1px solid var(--border);color:var(--muted);transition:.2s;white-space:nowrap}
+.nav-btn:hover,.nav-btn.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+
+/* Sections */
+section{display:none;animation:fadeUp .35s ease}
+section.on{display:block}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
+/* Grids */
+.g{display:grid;gap:16px;margin-bottom:28px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(400px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+
+/* Cards */
+.c{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:22px;transition:.2s;position:relative;overflow:hidden}
+.c:hover{border-color:rgba(124,58,237,.4);transform:translateY(-1px)}
+.c h3{font-size:1.05rem;margin-bottom:6px}
+.c p,.c li{color:var(--muted);font-size:.88rem}
+.c ul{padding-left:16px;margin-top:6px}
+.c li{margin-bottom:3px}
+
+/* Badges */
+.b{display:inline-block;padding:2px 9px;border-radius:16px;font-size:.7rem;font-weight:600;text-transform:uppercase;letter-spacing:.4px}
+.b-r{background:rgba(239,68,68,.12);color:var(--red)}
+.b-o{background:rgba(245,158,11,.12);color:var(--orange)}
+.b-g{background:rgba(16,185,129,.12);color:var(--green)}
+.b-b{background:rgba(59,130,246,.12);color:var(--blue)}
+.b-p{background:rgba(124,58,237,.12);color:var(--accent)}
+
+/* Chart boxes */
+.ch{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:22px;margin-bottom:16px}
+.ch h3{margin-bottom:14px;font-size:1rem}
+canvas{max-height:380px}
+
+/* Category bar */
+.cat-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)}
+.cat-row:last-child{border-bottom:none}
+.cat-name{width:160px;font-size:.88rem;flex-shrink:0}
+.cat-bar-wrap{flex:1;height:24px;background:rgba(255,255,255,.04);border-radius:6px;overflow:hidden;position:relative}
+.cat-bar{height:100%;border-radius:6px;transition:width .6s ease}
+.cat-score{width:50px;text-align:right;font-weight:700;font-size:.88rem}
+
+/* Compare columns */
+.cmp{display:grid;grid-template-columns:1fr 36px 1fr;gap:0;margin-bottom:16px}
+.cmp-side{background:var(--card);border:1px solid var(--border);padding:20px;border-radius:12px}
+.cmp-side h4{font-size:.75rem;text-transform:uppercase;letter-spacing:.8px;margin-bottom:10px}
+.cmp-side.bf h4{color:var(--red)}
+.cmp-side.af h4{color:var(--green)}
+.cmp-arrow{display:flex;align-items:center;justify-content:center;font-size:1.3rem;color:var(--accent)}
+.cmp-side blockquote{font-style:italic;color:var(--muted);border-left:3px solid var(--border);padding-left:12px;margin:6px 0;font-size:.86rem}
+.cmp-side.af blockquote{border-left-color:var(--green)}
+
+/* Priority items */
+.pri{display:flex;gap:14px;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px 20px;margin-bottom:10px;align-items:flex-start;transition:.2s}
+.pri:hover{border-color:rgba(124,58,237,.4)}
+.pri-n{min-width:34px;height:34px;display:flex;align-items:center;justify-content:center;border-radius:8px;font-weight:700;font-size:.9rem;flex-shrink:0}
+.pri .info h4{margin-bottom:2px;font-size:.95rem}
+.pri .info p{color:var(--muted);font-size:.84rem}
+.lift{display:inline-block;margin-left:6px;font-size:.72rem;padding:2px 7px;border-radius:10px;background:rgba(16,185,129,.12);color:var(--green)}
+
+/* Mockup */
+.mock{background:linear-gradient(135deg,#0f172a,#1e1b4b);border:1px solid var(--border);border-radius:16px;padding:44px 36px;text-align:center;max-width:840px;margin:0 auto 32px;position:relative;overflow:hidden}
+.mock::before{content:'';position:absolute;top:-50%;left:-20%;width:140%;height:140%;background:radial-gradient(circle,rgba(124,58,237,.06),transparent 55%);pointer-events:none}
+.mock h2{font-size:1.7rem;font-weight:700;background:linear-gradient(135deg,#fff,var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:10px}
+.mock .msub{color:var(--muted);max-width:540px;margin:0 auto 20px;font-size:.92rem}
+.mock .logos{display:flex;justify-content:center;gap:20px;margin-bottom:24px;flex-wrap:wrap}
+.mock .lp{width:72px;height:28px;background:rgba(255,255,255,.05);border-radius:5px}
+.mock .fm{display:flex;max-width:460px;margin:0 auto 16px;border-radius:10px;overflow:hidden;border:1px solid var(--border)}
+.mock .fm input{flex:1;padding:12px 16px;background:rgba(255,255,255,.03);border:none;color:var(--text);font-size:.9rem;outline:none}
+.mock .fm button{padding:12px 24px;background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;color:#fff;font-weight:600;cursor:pointer;white-space:nowrap;font-size:.88rem}
+.mock .trust{display:flex;justify-content:center;gap:16px;flex-wrap:wrap;margin-top:12px}
+.mock .trust span{color:var(--muted);font-size:.78rem}
+.mock .testi{margin-top:20px;padding:14px 20px;background:rgba(255,255,255,.02);border-radius:10px;max-width:500px;margin-left:auto;margin-right:auto;text-align:left}
+.mock .testi q{color:var(--text);font-size:.86rem;font-style:italic}
+.mock .testi cite{display:block;margin-top:4px;color:var(--muted);font-size:.76rem;font-style:normal}
+
+/* Compound cards */
+.compound{border-left:3px solid var(--accent2)}
+
+/* Footer */
+footer{text-align:center;padding:40px 0;color:var(--muted);font-size:.82rem;border-top:1px solid var(--border);margin-top:32px}
+
+/* Responsive */
+@media(max-width:700px){
+  .g2,.g3,.g4{grid-template-columns:1fr}
+  .cmp{grid-template-columns:1fr;gap:8px}
+  .cmp-arrow{transform:rotate(90deg)}
+  .hero h1{font-size:1.5rem}
+  .score-banner{flex-direction:column;align-items:center}
+  .mock{padding:24px 16px}
+  .mock h2{font-size:1.2rem}
+  .cat-name{width:100px;font-size:.78rem}
+}
+</style>
+</head>
+<body>
+
+<!-- HERO -->
+<div class="hero container">
+  <h1>Primius.ai — Combined Platform Audit</h1>
+  <p class="sub">Website Technical Audit (230+ rules) + Marketing Psychology (70+ mental models)</p>
+  <div class="score-banner">
+    <div class="score-pill grade-f">
+      <div class="val">46</div>
+      <div class="meta"><div class="label">Website Health</div><div class="desc">Grade F — 80 passed, 3 errors, 25 warnings</div></div>
+    </div>
+    <div class="score-pill grade-f">
+      <div class="val">28%</div>
+      <div class="meta"><div class="label">Psychology Score</div><div class="desc">22/80 — Major gaps in trust & persuasion</div></div>
+    </div>
+    <div class="score-pill grade-a">
+      <div class="val">83%</div>
+      <div class="meta"><div class="label">Potential</div><div class="desc">Achievable with recommended changes</div></div>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+  <!-- TABS -->
+  <div class="nav">
+    <div class="nav-btn on" data-t="overview">Overview</div>
+    <div class="nav-btn" data-t="technical">Technical Audit</div>
+    <div class="nav-btn" data-t="psychology">Psychology</div>
+    <div class="nav-btn" data-t="compound">Where They Compound</div>
+    <div class="nav-btn" data-t="rewrites">Before / After</div>
+    <div class="nav-btn" data-t="roadmap">Roadmap</div>
+    <div class="nav-btn" data-t="abtests">A/B Tests</div>
+    <div class="nav-btn" data-t="mockup">Hero Mockup</div>
+  </div>
+
+  <!-- ===== OVERVIEW ===== -->
+  <section id="overview" class="on">
+    <div class="g g2">
+      <div class="ch">
+        <h3>Website Health — Category Scores</h3>
+        <canvas id="chOverviewBar"></canvas>
+      </div>
+      <div class="ch">
+        <h3>Psychology Scorecard — Current vs Potential</h3>
+        <canvas id="chPsyRadar"></canvas>
+      </div>
+    </div>
+    <div class="g g2">
+      <div class="ch">
+        <h3>Issue Severity Distribution</h3>
+        <canvas id="chSeverity"></canvas>
+      </div>
+      <div class="ch">
+        <h3>Combined Score Projection by Phase</h3>
+        <canvas id="chProjection"></canvas>
+      </div>
+    </div>
+
+    <h3 style="margin-bottom:12px">Top 5 Critical Findings</h3>
+    <div class="g g3">
+      <div class="c" style="border-left:3px solid var(--red)">
+        <h3><span class="b b-r">Error</span> Broken Sitemaps</h3>
+        <p>8 sitemaps return unknown format errors. Search engines can't index your pages.</p>
+      </div>
+      <div class="c" style="border-left:3px solid var(--red)">
+        <h3><span class="b b-r">Error</span> Missing H1 Tag</h3>
+        <p>Homepage has no H1 tag — the single most important on-page SEO element.</p>
+      </div>
+      <div class="c" style="border-left:3px solid var(--red)">
+        <h3><span class="b b-r">Error</span> Zero Social Proof</h3>
+        <p>No testimonials, logos, customer counts. Biggest psychology gap on the platform.</p>
+      </div>
+      <div class="c" style="border-left:3px solid var(--orange)">
+        <h3><span class="b b-o">Warning</span> 3.8 MB Unminified JS</h3>
+        <p>JavaScript bundle has 193 comments and ~2.9 MB of saveable waste. Kills load speed.</p>
+      </div>
+      <div class="c" style="border-left:3px solid var(--orange)">
+        <h3><span class="b b-o">Warning</span> No E-E-A-T Pages</h3>
+        <p>Missing About, Contact, Privacy Policy. Google can't verify who you are.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== TECHNICAL AUDIT ===== -->
+  <section id="technical">
+    <h2 style="text-align:center;margin-bottom:20px;font-size:1.2rem">Website Technical Audit — Score: 46/100</h2>
+
+    <div class="ch" style="margin-bottom:24px">
+      <h3>Category Health Bars</h3>
+      <div id="catBars"></div>
+    </div>
+
+    <div class="g g2">
+      <div class="ch"><h3>Issues by Category</h3><canvas id="chIssuesCat"></canvas></div>
+      <div class="ch"><h3>Error vs Warning Breakdown</h3><canvas id="chErrWarn"></canvas></div>
+    </div>
+
+    <h3 style="margin:20px 0 12px"><span class="b b-r">Errors</span> Critical Issues (3)</h3>
+    <div class="g g3">
+      <div class="c" style="border-left:3px solid var(--red)">
+        <h3>Sitemap Invalid</h3>
+        <p>8 sitemaps: all return "Unknown sitemap format." Generate a proper XML sitemap at /sitemap.xml and remove the rest.</p>
+      </div>
+      <div class="c" style="border-left:3px solid var(--red)">
+        <h3>No H1 Tag on Homepage</h3>
+        <p>Add: <code>&lt;h1&gt;AI Automation Platform for Sales & Recruiting&lt;/h1&gt;</code></p>
+      </div>
+      <div class="c" style="border-left:3px solid var(--red)">
+        <h3>No Compression</h3>
+        <p>HTML served uncompressed. Enable gzip/brotli on server or CDN.</p>
+      </div>
+    </div>
+
+    <h3 style="margin:20px 0 12px"><span class="b b-o">Warnings</span> High Priority (25)</h3>
+    <div class="g g3">
+      <div class="c"><h3>Meta Description</h3><p>78 chars (need 120+). Expand with keywords + value prop.</p></div>
+      <div class="c"><h3>No Canonical URL</h3><p>Add <code>&lt;link rel="canonical"&gt;</code> to prevent duplicate content.</p></div>
+      <div class="c"><h3>No Favicon</h3><p>Add .ico and .png favicons + web app manifest.</p></div>
+      <div class="c"><h3>No CSP Header</h3><p>Content-Security-Policy missing — XSS attack risk.</p></div>
+      <div class="c"><h3>No HSTS</h3><p>Strict-Transport-Security header missing — downgrade risk.</p></div>
+      <div class="c"><h3>No X-Frame-Options</h3><p>Clickjacking protection missing.</p></div>
+      <div class="c"><h3>CSS 146 KB</h3><p>Purge unused CSS, split critical/non-critical, lazy-load.</p></div>
+      <div class="c"><h3>JS 3.8 MB Unminified</h3><p>193 comments found. Minify + tree-shake for ~2.9 MB savings.</p></div>
+      <div class="c"><h3>No Cache Headers</h3><p>Zero caching on static assets. Add Cache-Control for immutables.</p></div>
+      <div class="c"><h3>4 MB Page Weight</h3><p>Target &lt; 2 MB. Lazy-load below-fold, compress images, split bundles.</p></div>
+      <div class="c"><h3>Critical CSS Chain</h3><p>CSS blocks rendering. Inline critical CSS, defer rest.</p></div>
+      <div class="c"><h3>Source Maps Exposed</h3><p>Production source maps accessible. Remove from prod build.</p></div>
+      <div class="c"><h3>No About Page</h3><p>Create /about with team bios, company story, credentials.</p></div>
+      <div class="c"><h3>No Contact Page</h3><p>Create /contact with email, address, phone number.</p></div>
+      <div class="c"><h3>No Privacy Policy</h3><p>Legal requirement. Create /privacy — you collect user data via forms.</p></div>
+      <div class="c"><h3>No Author Attribution</h3><p>Add author bylines to content pages for E-E-A-T.</p></div>
+      <div class="c"><h3>No Content Dates</h3><p>No datePublished schema. Add to all content pages.</p></div>
+      <div class="c"><h3>No Main Landmark</h3><p>Wrap content in &lt;main&gt; for screen readers.</p></div>
+      <div class="c"><h3>No Skip Link</h3><p>Add "Skip to main content" for keyboard nav.</p></div>
+      <div class="c"><h3>Zero Internal Links</h3><p>Homepage links nowhere internally. Add nav + footer links.</p></div>
+      <div class="c"><h3>Dead-End Page</h3><p>No outgoing internal links. Add structured navigation.</p></div>
+      <div class="c"><h3>Thin Content</h3><p>0 words detected (SPA issue). Implement SSR/prerendering.</p></div>
+      <div class="c"><h3>Sitemap Coverage</h3><p>Homepage not in sitemap. Include all indexable pages.</p></div>
+    </div>
+  </section>
+
+  <!-- ===== PSYCHOLOGY ===== -->
+  <section id="psychology">
+    <h2 style="text-align:center;margin-bottom:20px;font-size:1.2rem">Marketing Psychology — Score: 22/80 (28%)</h2>
+
+    <div class="g g2">
+      <div class="ch"><h3>Current vs Potential by Model</h3><canvas id="chPsyBar"></canvas></div>
+      <div class="ch"><h3>Gap Size (Points to Gain)</h3><canvas id="chGap"></canvas></div>
+    </div>
+
+    <h3 style="margin-bottom:12px">Detailed Psychology Assessment</h3>
+    <div class="g g2">
+      <div class="c" style="border-left:3px solid var(--red)">
+        <h3><span class="b b-r">0/10</span> Social Proof</h3>
+        <p>Zero testimonials, customer counts, or logos. Nothing overcomes Status-Quo Bias.</p>
+        <ul><li>Add "Join 2,400+ teams" in hero</li><li>6-8 recognizable brand logos</li><li>Metric-driven testimonials with photos</li></ul>
+      </div>
+      <div class="c" style="border-left:3px solid var(--red)">
+        <h3><span class="b b-r">0/10</span> Scarcity / Urgency</h3>
+        <p>No time-limited offers or real-time activity. Zero reason to act now.</p>
+        <ul><li>Real-time feed: "14 businesses analyzed today"</li><li>Time-limited free report availability</li><li>Genuine limited-seat offers</li></ul>
+      </div>
+      <div class="c" style="border-left:3px solid var(--red)">
+        <h3><span class="b b-r">0/10</span> Anchoring</h3>
+        <p>No pricing visible = no anchor, no expectation management.</p>
+        <ul><li>"Starting at $X/month"</li><li>Show enterprise tier first, then affordable tier</li></ul>
+      </div>
+      <div class="c" style="border-left:3px solid var(--red)">
+        <h3><span class="b b-r">2/10</span> Authority</h3>
+        <p>No "As Featured In," no certifications, no expert endorsements.</p>
+        <ul><li>Press/media badges section</li><li>SOC 2 / GDPR compliance icons</li><li>Founder credentials from credible companies</li></ul>
+      </div>
+      <div class="c" style="border-left:3px solid var(--orange)">
+        <h3><span class="b b-o">4/10</span> Loss Aversion</h3>
+        <p>Headlines emphasize gains not losses. Losses feel 2x stronger.</p>
+        <ul><li>"Stop Losing 15+ Hours Weekly"</li><li>Cost calculator for manual processes</li></ul>
+      </div>
+      <div class="c" style="border-left:3px solid var(--orange)">
+        <h3><span class="b b-o">5/10</span> Simplicity (Hick's Law)</h3>
+        <p>5 products shown equally = decision paralysis.</p>
+        <ul><li>"Most Popular" badge on PrimeLeads</li><li>3-question diagnostic quiz</li><li>Simplify to 3 tiers</li></ul>
+      </div>
+      <div class="c" style="border-left:3px solid var(--orange)">
+        <h3><span class="b b-o">5/10</span> Framing</h3>
+        <p>"Automate Repetition" reminds of tedium. Frame aspirationally.</p>
+        <ul><li>"Free Your Team for Strategic Work"</li><li>Show contrast: before/after workflow</li></ul>
+      </div>
+      <div class="c" style="border-left:3px solid var(--green)">
+        <h3><span class="b b-g">6/10</span> Reciprocity</h3>
+        <p>Free reports are a good start. Can be upgraded.</p>
+        <ul><li>Upgrade to 30 leads + competitive analysis</li><li>Add free Chrome extension or ROI calculator</li></ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== COMPOUND ===== -->
+  <section id="compound">
+    <h2 style="text-align:center;margin-bottom:8px;font-size:1.2rem">Where Technical + Psychology Compound</h2>
+    <p style="text-align:center;color:var(--muted);margin-bottom:24px">Fixing both layers simultaneously creates multiplicative results</p>
+
+    <div class="ch"><h3>Compounding Impact Matrix</h3><canvas id="chCompound"></canvas></div>
+
+    <div class="g g2" style="margin-top:16px">
+      <div class="c compound">
+        <h3>E-E-A-T Pages + Authority Signals</h3>
+        <p style="margin-bottom:8px"><span class="b b-r">Audit:</span> Missing About, Contact, Privacy (E-E-A-T score: 53)</p>
+        <p style="margin-bottom:8px"><span class="b b-p">Psychology:</span> Missing Authority Bias triggers (score: 2/10)</p>
+        <p><strong>Combined fix:</strong> Create pages with founder photos, team credentials, press mentions, trust badges. Fixes both technical SEO AND psychological trust simultaneously.</p>
+        <p style="margin-top:8px;color:var(--green);font-weight:600">Expected compound lift: +35-50% trust metrics</p>
+      </div>
+      <div class="c compound">
+        <h3>Thin Content + Curse of Knowledge</h3>
+        <p style="margin-bottom:8px"><span class="b b-r">Audit:</span> 0 words detected (SPA rendering issue)</p>
+        <p style="margin-bottom:8px"><span class="b b-p">Psychology:</span> Technical jargon blocks comprehension</p>
+        <p><strong>Combined fix:</strong> Implement SSR AND rewrite content in plain language. Fixes crawler access AND user comprehension.</p>
+        <p style="margin-top:8px;color:var(--green);font-weight:600">Expected compound lift: +40-60% organic traffic + engagement</p>
+      </div>
+      <div class="c compound">
+        <h3>Dead-End Links + Paradox of Choice</h3>
+        <p style="margin-bottom:8px"><span class="b b-r">Audit:</span> Zero internal links, dead-end homepage</p>
+        <p style="margin-bottom:8px"><span class="b b-p">Psychology:</span> 5 products shown equally = paralysis</p>
+        <p><strong>Combined fix:</strong> Add guided navigation funneling users to the right product. Fixes link structure AND reduces decision paralysis.</p>
+        <p style="margin-top:8px;color:var(--green);font-weight:600">Expected compound lift: +30-50% navigation depth</p>
+      </div>
+      <div class="c compound">
+        <h3>Heavy Assets + Activation Energy</h3>
+        <p style="margin-bottom:8px"><span class="b b-r">Audit:</span> 4 MB page weight, no caching, unminified JS</p>
+        <p style="margin-bottom:8px"><span class="b b-p">Psychology:</span> High friction = high drop-off</p>
+        <p><strong>Combined fix:</strong> Optimize performance (target &lt;2 MB). Speed IS a psychological lever — every 100ms matters.</p>
+        <p style="margin-top:8px;color:var(--green);font-weight:600">Expected compound lift: +20-30% form completions</p>
+      </div>
+      <div class="c compound">
+        <h3>No Privacy Policy + Regret Aversion</h3>
+        <p style="margin-bottom:8px"><span class="b b-r">Audit:</span> Legal compliance score: 44 (Grade F)</p>
+        <p style="margin-bottom:8px"><span class="b b-p">Psychology:</span> Users fear giving data without guarantees</p>
+        <p><strong>Combined fix:</strong> Create privacy policy + add "Your data is secure" badges near forms + money-back guarantee messaging.</p>
+        <p style="margin-top:8px;color:var(--green);font-weight:600">Expected compound lift: +15-25% form submissions</p>
+      </div>
+      <div class="c compound">
+        <h3>Security Headers + Trust Signals</h3>
+        <p style="margin-bottom:8px"><span class="b b-r">Audit:</span> Missing CSP, HSTS, X-Frame-Options</p>
+        <p style="margin-bottom:8px"><span class="b b-p">Psychology:</span> "Enterprise Security" claim without proof</p>
+        <p><strong>Combined fix:</strong> Add security headers (real protection) + display compliance badges (perceived protection). Substance + signal.</p>
+        <p style="margin-top:8px;color:var(--green);font-weight:600">Expected compound lift: +20-30% enterprise lead quality</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== BEFORE / AFTER ===== -->
+  <section id="rewrites">
+    <h2 style="text-align:center;margin-bottom:24px;font-size:1.2rem">Copy Rewrites — Technical + Psychological Optimization</h2>
+
+    <div class="cmp"><div class="cmp-side bf"><h4>Before — Hero Headline</h4><blockquote>"Automate Repetition. Accelerate Growth"</blockquote><p style="color:var(--muted);font-size:.82rem;margin-top:8px">Gain-framed, no H1 tag, no specificity, no SEO keywords.</p></div><div class="cmp-arrow">&#10132;</div><div class="cmp-side af"><h4>After — H1 + Loss Aversion + Keywords</h4><blockquote>&lt;h1&gt;Stop Losing 15+ Hours Weekly on Manual Sales Tasks&lt;/h1&gt;</blockquote><p style="color:var(--muted);font-size:.82rem;margin-top:8px">Proper H1 tag (SEO fix), loss-framed (2x impact), specific number, keyword-rich.</p></div></div>
+
+    <div class="cmp"><div class="cmp-side bf"><h4>Before — Meta Description</h4><blockquote>"Accelerate Your Future with Hybrid AI" (78 chars)</blockquote><p style="color:var(--muted);font-size:.82rem;margin-top:8px">Too short (need 120+). Jargon-heavy. No social proof.</p></div><div class="cmp-arrow">&#10132;</div><div class="cmp-side af"><h4>After — Full SEO Meta + Social Proof</h4><blockquote>"Join 2,400+ teams using Primius.ai to automate sales, recruiting & CRM tasks. Get 20 free qualified leads in minutes. No credit card required." (155 chars)</blockquote><p style="color:var(--muted);font-size:.82rem;margin-top:8px">Proper length, social proof, specificity, zero-price effect.</p></div></div>
+
+    <div class="cmp"><div class="cmp-side bf"><h4>Before — Subheadline</h4><blockquote>"Hybrid AI that combines Intelligent RPA with Agentic workflows"</blockquote><p style="color:var(--muted);font-size:.82rem;margin-top:8px">Curse of Knowledge. No social proof. Technical jargon.</p></div><div class="cmp-arrow">&#10132;</div><div class="cmp-side af"><h4>After — Social Proof + Jobs to Be Done</h4><blockquote>"Join 2,400+ teams using AI to automate lead discovery, outreach, and CRM updates—while you focus on closing deals"</blockquote><p style="color:var(--muted);font-size:.82rem;margin-top:8px">Social proof, outcome-focused, plain language.</p></div></div>
+
+    <div class="cmp"><div class="cmp-side bf"><h4>Before — CTA</h4><blockquote>"Start Your Experience"</blockquote><p style="color:var(--muted);font-size:.82rem;margin-top:8px">Vague. No value in button. No endowment.</p></div><div class="cmp-arrow">&#10132;</div><div class="cmp-side af"><h4>After — Endowment + Specificity</h4><blockquote>"Get My Free Leads &rarr;"</blockquote><p style="color:var(--muted);font-size:.82rem;margin-top:8px">"My" = ownership (Endowment Effect). Specific outcome. Arrow = progress.</p></div></div>
+
+    <div class="cmp"><div class="cmp-side bf"><h4>Before — Trust Section</h4><blockquote>(Completely missing)</blockquote><p style="color:var(--muted);font-size:.82rem;margin-top:8px">No E-E-A-T pages, no social proof, no authority. Grade F.</p></div><div class="cmp-arrow">&#10132;</div><div class="cmp-side af"><h4>After — Authority + Social Proof + Legal</h4><blockquote>"Trusted by 2,400+ teams &bull; SOC 2 Certified &bull; As seen in TechCrunch &bull; 4.8/5 on G2"<br><br>+ About page + Contact page + Privacy Policy</blockquote><p style="color:var(--muted);font-size:.82rem;margin-top:8px">Fixes E-E-A-T (technical), Authority Bias + Social Proof (psychology), Legal compliance (audit).</p></div></div>
+  </section>
+
+  <!-- ===== ROADMAP ===== -->
+  <section id="roadmap">
+    <h2 style="text-align:center;margin-bottom:8px;font-size:1.2rem">Implementation Roadmap — 30 Actions</h2>
+    <p style="text-align:center;color:var(--muted);margin-bottom:24px">Combined technical + psychology fixes prioritized by impact</p>
+
+    <div class="ch"><h3>Score Projection Over Phases</h3><canvas id="chRoadmap"></canvas></div>
+
+    <h3 style="margin:20px 0 10px"><span class="b b-r">Phase 1: This Week</span> Critical Fixes (9 items)</h3>
+    <div class="pri"><div class="pri-n" style="background:rgba(239,68,68,.12);color:var(--red)">1</div><div class="info"><h4>Fix sitemaps <span class="lift">SEO indexing restored</span></h4><p>Generate valid XML sitemap, remove invalid ones, submit to Google Search Console.</p></div></div>
+    <div class="pri"><div class="pri-n" style="background:rgba(239,68,68,.12);color:var(--red)">2</div><div class="info"><h4>Add H1 tag <span class="lift">Core SEO</span></h4><p>Add keyword-rich H1: "AI Automation Platform for Sales & Recruiting Teams"</p></div></div>
+    <div class="pri"><div class="pri-n" style="background:rgba(239,68,68,.12);color:var(--red)">3</div><div class="info"><h4>Enable compression <span class="lift">-60% page weight</span></h4><p>Enable gzip/brotli on server or CDN.</p></div></div>
+    <div class="pri"><div class="pri-n" style="background:rgba(239,68,68,.12);color:var(--red)">4</div><div class="info"><h4>Add social proof <span class="lift">+25-40% conversions</span></h4><p>Customer count + 6-8 logos + metric-driven testimonials.</p></div></div>
+    <div class="pri"><div class="pri-n" style="background:rgba(239,68,68,.12);color:var(--red)">5</div><div class="info"><h4>Simplify jargon <span class="lift">+15-20% engagement</span></h4><p>Replace "Hybrid AI" / "Agentic workflows" with plain English.</p></div></div>
+    <div class="pri"><div class="pri-n" style="background:rgba(239,68,68,.12);color:var(--red)">6</div><div class="info"><h4>Loss-aversion hero <span class="lift">+15-25% conversions</span></h4><p>"Stop Losing 15+ Hours Weekly" + cost calculator.</p></div></div>
+    <div class="pri"><div class="pri-n" style="background:rgba(239,68,68,.12);color:var(--red)">7</div><div class="info"><h4>Expand meta description <span class="lift">+CTR from search</span></h4><p>Increase to 150-160 chars with keywords + value prop.</p></div></div>
+    <div class="pri"><div class="pri-n" style="background:rgba(239,68,68,.12);color:var(--red)">8</div><div class="info"><h4>Add canonical URL <span class="lift">Prevent duplicates</span></h4><p>Add &lt;link rel="canonical" href="https://primius.ai/platform"&gt;</p></div></div>
+    <div class="pri"><div class="pri-n" style="background:rgba(239,68,68,.12);color:var(--red)">9</div><div class="info"><h4>Add favicon <span class="lift">Brand recognition</span></h4><p>Add .ico, .png favicons and web app manifest.</p></div></div>
+
+    <h3 style="margin:20px 0 10px"><span class="b b-o">Phase 2: This Month</span> High Impact (14 items)</h3>
+    <div class="pri"><div class="pri-n" style="background:rgba(245,158,11,.12);color:var(--orange)">10</div><div class="info"><h4>Minify JavaScript <span class="lift">-75% JS size</span></h4><p>Remove 193 comments, tree-shake. Save ~2.9 MB.</p></div></div>
+    <div class="pri"><div class="pri-n" style="background:rgba(245,158,11,.12);color:var(--orange)">11</div><div class="info"><h4>Purge unused CSS <span class="lift">-50% CSS size</span></h4><p>Reduce 146 KB CSS file, split critical/non-critical.</p></div></div>
+    <div class="pri"><div class="pri-n" style="background:rgba(245,158,11,.12);color:var(--orange)">12</div><div class="info"><h4>Add security headers <span class="lift">Protection + trust</span></h4><p>CSP, HSTS, X-Frame-Options.</p></div></div>
+    <div class="pri"><div class="pri-n" style="background:rgba(245,158,11,.12);color:var(--orange)">13</div><div class="info"><h4>Create About page <span class="lift">E-E-A-T + Authority</span></h4><p>Team bios, credentials, company story, trust badges.</p></div></div>
+    <div class="pri"><div class="pri-n" style="background:rgba(245,158,11,.12);color:var(--orange)">14</div><div class="info"><h4>Create Contact page <span class="lift">Trust signal</span></h4><p>Email, address, phone. Legal + trust requirement.</p></div></div>
+    <div class="pri"><div class="pri-n" style="background:rgba(245,158,11,.12);color:var(--orange)">15</div><div class="info"><h4>Create Privacy Policy <span class="lift">Legal compliance</span></h4><p>Required — you collect user data via forms.</p></div></div>
+    <div class="pri"><div class="pri-n" style="background:rgba(245,158,11,.12);color:var(--orange)">16</div><div class="info"><h4>Add cache headers <span class="lift">Faster returns</span></h4><p>Cache-Control for static/immutable assets.</p></div></div>
+    <div class="pri"><div class="pri-n" style="background:rgba(245,158,11,.12);color:var(--orange)">17</div><div class="info"><h4>"Most Popular" badge <span class="lift">+30-50% CTA clicks</span></h4><p>Guide choice to PrimeLeads, reduce paralysis.</p></div></div>
+    <div class="pri"><div class="pri-n" style="background:rgba(245,158,11,.12);color:var(--orange)">18</div><div class="info"><h4>Add urgency elements <span class="lift">+10-20% conversions</span></h4><p>Real-time activity feed + time-limited offers.</p></div></div>
+    <div class="pri"><div class="pri-n" style="background:rgba(245,158,11,.12);color:var(--orange)">19</div><div class="info"><h4>Authority signals <span class="lift">+10-15% trust</span></h4><p>Press badges, SOC 2/GDPR icons, expert endorsements.</p></div></div>
+    <div class="pri"><div class="pri-n" style="background:rgba(245,158,11,.12);color:var(--orange)">20</div><div class="info"><h4>Single-field forms <span class="lift">+20-30% completions</span></h4><p>Remove micro-decisions, progressive disclosure.</p></div></div>
+    <div class="pri"><div class="pri-n" style="background:rgba(245,158,11,.12);color:var(--orange)">21</div><div class="info"><h4>Add &lt;main&gt; + skip link <span class="lift">WCAG compliance</span></h4><p>Accessibility landmarks for screen readers.</p></div></div>
+    <div class="pri"><div class="pri-n" style="background:rgba(245,158,11,.12);color:var(--orange)">22</div><div class="info"><h4>Internal navigation links <span class="lift">Crawling + UX</span></h4><p>Add header/footer nav to all pages.</p></div></div>
+    <div class="pri"><div class="pri-n" style="background:rgba(245,158,11,.12);color:var(--orange)">23</div><div class="info"><h4>SSR / Prerendering <span class="lift">Content indexing</span></h4><p>Ensure crawlers see full content, not empty SPA shell.</p></div></div>
+
+    <h3 style="margin:20px 0 10px"><span class="b b-p">Phase 3: Next Quarter</span> Strategic (7 items)</h3>
+    <div class="pri"><div class="pri-n" style="background:rgba(124,58,237,.12);color:var(--accent)">24</div><div class="info"><h4>Visual workflow builder (IKEA Effect)</h4><p>Let users configure automation before signup. Investment = ownership.</p></div></div>
+    <div class="pri"><div class="pri-n" style="background:rgba(124,58,237,.12);color:var(--accent)">25</div><div class="info"><h4>Upgrade free tier (Reciprocity)</h4><p>30 leads + competitive analysis + free tools.</p></div></div>
+    <div class="pri"><div class="pri-n" style="background:rgba(124,58,237,.12);color:var(--accent)">26</div><div class="info"><h4>Peak moments in onboarding</h4><p>Surprise bonuses, milestone celebrations, founder video.</p></div></div>
+    <div class="pri"><div class="pri-n" style="background:rgba(124,58,237,.12);color:var(--accent)">27</div><div class="info"><h4>Schema.org structured data</h4><p>Organization, Product, FAQ schemas for rich snippets.</p></div></div>
+    <div class="pri"><div class="pri-n" style="background:rgba(124,58,237,.12);color:var(--accent)">28</div><div class="info"><h4>Blog with author bylines + dates</h4><p>E-E-A-T content strategy with fresh, attributed articles.</p></div></div>
+    <div class="pri"><div class="pri-n" style="background:rgba(124,58,237,.12);color:var(--accent)">29</div><div class="info"><h4>Remove production source maps</h4><p>Prevent code exposure. Security best practice.</p></div></div>
+    <div class="pri"><div class="pri-n" style="background:rgba(124,58,237,.12);color:var(--accent)">30</div><div class="info"><h4>Product selection quiz</h4><p>3-question diagnostic guiding users to the right product.</p></div></div>
+  </section>
+
+  <!-- ===== A/B TESTS ===== -->
+  <section id="abtests">
+    <h2 style="text-align:center;margin-bottom:24px;font-size:1.2rem">Recommended A/B Tests</h2>
+    <div class="g g3">
+      <div class="c" style="border-left:3px solid var(--accent)"><h3>Test 1: Social Proof</h3><p><strong>Control:</strong> Current hero (no proof)</p><p><strong>Variant:</strong> "2,400+ teams" + logos + testimonial</p><p><strong>Metric:</strong> Trial signup rate</p><p style="color:var(--green);font-weight:600;margin-top:8px">Expected: +25-40%</p></div>
+      <div class="c" style="border-left:3px solid var(--accent)"><h3>Test 2: Loss vs Gain</h3><p><strong>Control:</strong> "Accelerate Growth"</p><p><strong>Variant:</strong> "Stop Losing 15 Hours Weekly"</p><p><strong>Metric:</strong> Hero CTA clicks</p><p style="color:var(--green);font-weight:600;margin-top:8px">Expected: +15-25%</p></div>
+      <div class="c" style="border-left:3px solid var(--accent)"><h3>Test 3: Choice Reduction</h3><p><strong>Control:</strong> 5 products equal</p><p><strong>Variant:</strong> "Most Popular" on PrimeLeads</p><p><strong>Metric:</strong> Product clicks</p><p style="color:var(--green);font-weight:600;margin-top:8px">Expected: +30-50%</p></div>
+      <div class="c" style="border-left:3px solid var(--accent)"><h3>Test 4: CTA Copy</h3><p><strong>Control:</strong> "Start Your Experience"</p><p><strong>Variant:</strong> "Get My Free Leads &rarr;"</p><p><strong>Metric:</strong> Button clicks</p><p style="color:var(--green);font-weight:600;margin-top:8px">Expected: +20-35%</p></div>
+      <div class="c" style="border-left:3px solid var(--accent)"><h3>Test 5: Form Simplification</h3><p><strong>Control:</strong> URL + file upload</p><p><strong>Variant:</strong> URL input only</p><p><strong>Metric:</strong> Completions</p><p style="color:var(--green);font-weight:600;margin-top:8px">Expected: +20-30%</p></div>
+      <div class="c" style="border-left:3px solid var(--accent)"><h3>Test 6: Performance</h3><p><strong>Control:</strong> 4 MB page (current)</p><p><strong>Variant:</strong> &lt;2 MB optimized</p><p><strong>Metric:</strong> Bounce rate</p><p style="color:var(--green);font-weight:600;margin-top:8px">Expected: -30-40% bounce</p></div>
+    </div>
+    <div class="ch" style="margin-top:16px"><h3>Expected Lift Range by Test</h3><canvas id="chTestLift"></canvas></div>
+  </section>
+
+  <!-- ===== MOCKUP ===== -->
+  <section id="mockup">
+    <h2 style="text-align:center;margin-bottom:8px;font-size:1.2rem">Optimized Hero Section</h2>
+    <p style="text-align:center;color:var(--muted);margin-bottom:24px">All technical fixes + psychology triggers applied</p>
+
+    <div class="mock">
+      <h2>Stop Losing 15+ Hours Weekly on Manual Sales Tasks</h2>
+      <p class="msub">Join 2,400+ teams using AI to automate lead discovery, outreach, and CRM updates—while you focus on closing deals.</p>
+      <div class="logos"><div class="lp"></div><div class="lp"></div><div class="lp"></div><div class="lp"></div><div class="lp"></div><div class="lp"></div></div>
+      <div class="fm"><input type="text" placeholder="yourcompany.com" readonly><button>Get My Free Leads &rarr;</button></div>
+      <div class="trust">
+        <span>&#10003; No credit card</span>
+        <span>&#10003; 2-min setup</span>
+        <span>&#10003; SOC 2 Certified</span>
+        <span>&#10003; GDPR Compliant</span>
+      </div>
+      <div class="testi">
+        <q>PrimeLeads found 47 qualified prospects in our ICP in 48 hours. We closed 3 deals in week one.</q>
+        <cite>— Sarah Chen, VP Sales at TechCorp</cite>
+      </div>
+    </div>
+
+    <div class="g g3">
+      <div class="c"><h3 style="color:var(--accent)">Technical Fixes Applied</h3><ul>
+        <li>Proper <code>&lt;h1&gt;</code> tag (SEO)</li>
+        <li>SSR-rendered content (crawlable)</li>
+        <li>Canonical URL set</li>
+        <li>Meta description 155 chars</li>
+        <li>Internal navigation links</li>
+        <li><code>&lt;main&gt;</code> landmark</li>
+      </ul></div>
+      <div class="c"><h3 style="color:var(--accent2)">Psychology Triggers</h3><ul>
+        <li><strong>Loss Aversion</strong> — "Stop Losing"</li>
+        <li><strong>Social Proof</strong> — "2,400+ teams" + logos</li>
+        <li><strong>Endowment</strong> — "My Free Leads"</li>
+        <li><strong>Specificity</strong> — "15+ hours," "47 prospects"</li>
+        <li><strong>Authority</strong> — SOC 2, GDPR badges</li>
+        <li><strong>Zero-Price</strong> — "Free" + "No credit card"</li>
+      </ul></div>
+      <div class="c"><h3 style="color:var(--green)">Expected Combined Impact</h3><ul>
+        <li><strong>+30-60%</strong> trial signups</li>
+        <li><strong>+25%</strong> time on page</li>
+        <li><strong>-40%</strong> bounce rate</li>
+        <li><strong>+50%</strong> form completions</li>
+        <li><strong>+40 pts</strong> website health</li>
+        <li><strong>+55 pts</strong> psychology score</li>
+      </ul></div>
+    </div>
+  </section>
+</div>
+
+<footer class="container">
+  <p>Primius.ai Combined Platform Audit — SquirrelScan v0.0.33 + Marketing Psychology (70+ models) — Feb 2026</p>
+</footer>
+
+<script>
+// Tab nav
+document.querySelectorAll('.nav-btn').forEach(b=>{
+  b.addEventListener('click',()=>{
+    document.querySelectorAll('.nav-btn').forEach(x=>x.classList.remove('on'));
+    document.querySelectorAll('section').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on');
+    document.getElementById(b.dataset.t).classList.add('on');
+  });
+});
+
+const cGreen='rgba(16,185,129,.7)',cRed='rgba(239,68,68,.7)',cOrange='rgba(245,158,11,.7)',cBlue='rgba(59,130,246,.7)',cPurple='rgba(124,58,237,.7)',cCyan='rgba(6,182,212,.7)';
+const cGreenL='rgba(16,185,129,.15)',cRedL='rgba(239,68,68,.15)';
+const muted='#94a3b8',text='#f1f5f9';
+const gridColor='rgba(255,255,255,.05)';
+
+function opts(o={}){return{responsive:true,maintainAspectRatio:true,plugins:{legend:{labels:{color:text,font:{size:11}}},...(o.plugins||{})},scales:o.scales||{}}}
+
+// === OVERVIEW ===
+// Category bar chart
+const catLabels=['Intl','Images','Mobile','Social','URL','A11y','Crawl','Links','Content','Security','Perf','Core SEO','E-E-A-T','Legal'];
+const catScores=[100,100,100,100,100,93,91,89,88,79,74,71,53,44];
+const catColors=catScores.map(v=>v>=90?cGreen:v>=75?cBlue:v>=60?cOrange:cRed);
+
+new Chart(document.getElementById('chOverviewBar'),{
+  type:'bar',data:{labels:catLabels,datasets:[{label:'Score /100',data:catScores,backgroundColor:catColors,borderRadius:4}]},
+  options:opts({scales:{y:{max:100,grid:{color:gridColor},ticks:{color:muted}},x:{grid:{display:false},ticks:{color:text,maxRotation:45,font:{size:10}}}}})
+});
+
+// Psychology radar
+const psyLabels=['Social Proof','Scarcity','Anchoring','Authority','Loss Aversion','Simplicity','Framing','Reciprocity'];
+const psyCurrent=[0,0,0,2,4,5,5,6];
+const psyTarget=[9,7,7,8,9,9,8,9];
+
+new Chart(document.getElementById('chPsyRadar'),{
+  type:'radar',data:{labels:psyLabels,datasets:[
+    {label:'Current',data:psyCurrent,backgroundColor:'rgba(239,68,68,.12)',borderColor:'#ef4444',pointBackgroundColor:'#ef4444',pointRadius:3},
+    {label:'Potential',data:psyTarget,backgroundColor:'rgba(16,185,129,.08)',borderColor:'#10b981',pointBackgroundColor:'#10b981',pointRadius:3}
+  ]},options:opts({scales:{r:{min:0,max:10,ticks:{stepSize:2,color:muted,backdropColor:'transparent'},grid:{color:gridColor},pointLabels:{color:text,font:{size:10}}}}})
+});
+
+// Severity doughnut
+new Chart(document.getElementById('chSeverity'),{
+  type:'doughnut',data:{labels:['Passed (80)','Warnings (25)','Errors (3)'],datasets:[{data:[80,25,3],backgroundColor:[cGreen,cOrange,cRed],borderWidth:0,spacing:3}]},
+  options:{cutout:'70%',plugins:{legend:{labels:{color:text}},tooltip:{callbacks:{label:c=>c.label+': '+c.raw}}}}
+});
+
+// Score projection
+new Chart(document.getElementById('chProjection'),{
+  type:'line',data:{labels:['Current','Phase 1','Phase 2','Phase 3'],datasets:[
+    {label:'Website Health',data:[46,65,85,95],borderColor:'#3b82f6',backgroundColor:'rgba(59,130,246,.1)',fill:true,tension:.3,pointRadius:5},
+    {label:'Psychology %',data:[28,50,75,88],borderColor:'#7c3aed',backgroundColor:'rgba(124,58,237,.1)',fill:true,tension:.3,pointRadius:5}
+  ]},options:opts({scales:{y:{min:0,max:100,grid:{color:gridColor},ticks:{color:muted,callback:v=>v+'%'}},x:{grid:{color:gridColor},ticks:{color:text}}}})
+});
+
+// === TECHNICAL: Category bars ===
+const catData=[
+  {name:'Internationalization',score:100},{name:'Images',score:100},{name:'Mobile',score:100},
+  {name:'Social Media',score:100},{name:'URL Structure',score:100},{name:'Accessibility',score:93},
+  {name:'Crawlability',score:91},{name:'Links',score:89},{name:'Content',score:88},
+  {name:'Security',score:79},{name:'Performance',score:74},{name:'Core SEO',score:71},
+  {name:'E-E-A-T',score:53},{name:'Legal Compliance',score:44}
+];
+const barsEl=document.getElementById('catBars');
+catData.forEach(d=>{
+  const color=d.score>=90?'#10b981':d.score>=75?'#3b82f6':d.score>=60?'#f59e0b':'#ef4444';
+  barsEl.innerHTML+=`<div class="cat-row"><div class="cat-name">${d.name}</div><div class="cat-bar-wrap"><div class="cat-bar" style="width:${d.score}%;background:${color}"></div></div><div class="cat-score" style="color:${color}">${d.score}</div></div>`;
+});
+
+// Issues by category
+new Chart(document.getElementById('chIssuesCat'),{
+  type:'bar',data:{labels:['Performance','E-E-A-T','Core SEO','Security','A11y','Crawl','Links','Content','Legal'],
+  datasets:[{label:'Issues',data:[7,5,4,3,3,2,2,1,1],backgroundColor:[cRed,cRed,cOrange,cOrange,cBlue,cBlue,cBlue,cCyan,cCyan],borderRadius:4}]},
+  options:opts({indexAxis:'y',scales:{x:{grid:{color:gridColor},ticks:{color:muted}},y:{grid:{display:false},ticks:{color:text}}}})
+});
+
+// Error vs warning
+new Chart(document.getElementById('chErrWarn'),{
+  type:'doughnut',data:{labels:['Errors','Warnings','Info'],datasets:[{data:[3,22,3],backgroundColor:[cRed,cOrange,cBlue],borderWidth:0,spacing:3}]},
+  options:{cutout:'68%',plugins:{legend:{labels:{color:text}}}}
+});
+
+// === PSYCHOLOGY ===
+new Chart(document.getElementById('chPsyBar'),{
+  type:'bar',data:{labels:psyLabels,datasets:[
+    {label:'Current',data:psyCurrent,backgroundColor:'rgba(239,68,68,.6)',borderRadius:4},
+    {label:'Potential',data:psyTarget,backgroundColor:'rgba(16,185,129,.6)',borderRadius:4}
+  ]},options:opts({scales:{y:{max:10,grid:{color:gridColor},ticks:{color:muted}},x:{grid:{display:false},ticks:{color:text,maxRotation:45,font:{size:10}}}}})
+});
+
+const gaps=psyTarget.map((v,i)=>v-psyCurrent[i]);
+new Chart(document.getElementById('chGap'),{
+  type:'bar',data:{labels:psyLabels,datasets:[{label:'Gap',data:gaps,backgroundColor:gaps.map(v=>v>=7?cRed:v>=5?cOrange:cGreen),borderRadius:4}]},
+  options:opts({indexAxis:'y',scales:{x:{max:10,grid:{color:gridColor},ticks:{color:muted}},y:{grid:{display:false},ticks:{color:text,font:{size:10}}}}})
+});
+
+// === COMPOUND ===
+new Chart(document.getElementById('chCompound'),{
+  type:'bar',data:{
+    labels:['E-E-A-T +\nAuthority','Thin Content +\nJargon','Dead Links +\nChoice Paralysis','Heavy Assets +\nFriction','No Privacy +\nRegret Fear','Security +\nTrust Signal'],
+    datasets:[
+      {label:'Technical Fix Value',data:[30,35,25,20,15,20],backgroundColor:'rgba(59,130,246,.6)',borderRadius:4},
+      {label:'Psychology Fix Value',data:[20,25,25,10,10,10],backgroundColor:'rgba(124,58,237,.6)',borderRadius:4}
+    ]
+  },options:opts({scales:{x:{stacked:true,grid:{display:false},ticks:{color:text,maxRotation:0,font:{size:9}}},y:{stacked:true,grid:{color:gridColor},ticks:{color:muted,callback:v=>v+'%'}}}})
+});
+
+// === ROADMAP: Phase chart ===
+new Chart(document.getElementById('chRoadmap'),{
+  type:'line',data:{labels:['Now','Week 1','Week 2','Month 1','Month 2','Month 3','Quarter 2'],datasets:[
+    {label:'Website Health',data:[46,58,65,75,82,88,95],borderColor:'#3b82f6',backgroundColor:'rgba(59,130,246,.08)',fill:true,tension:.35,pointRadius:4},
+    {label:'Psychology Score',data:[28,42,50,60,68,75,88],borderColor:'#7c3aed',backgroundColor:'rgba(124,58,237,.08)',fill:true,tension:.35,pointRadius:4},
+    {label:'E-E-A-T',data:[53,53,60,75,85,90,95],borderColor:'#06b6d4',backgroundColor:'rgba(6,182,212,.05)',fill:false,tension:.35,pointRadius:3,borderDash:[4,4]},
+    {label:'Performance',data:[74,80,82,88,90,93,95],borderColor:'#10b981',backgroundColor:'rgba(16,185,129,.05)',fill:false,tension:.35,pointRadius:3,borderDash:[4,4]}
+  ]},options:opts({scales:{y:{min:20,max:100,grid:{color:gridColor},ticks:{color:muted,callback:v=>v+'%'}},x:{grid:{color:gridColor},ticks:{color:text}}}})
+});
+
+// === A/B TESTS ===
+new Chart(document.getElementById('chTestLift'),{
+  type:'bar',data:{
+    labels:['Social Proof','Loss Framing','Choice Reduction','CTA Copy','Form Simplify','Performance'],
+    datasets:[
+      {label:'Min Lift %',data:[25,15,30,20,20,30],backgroundColor:'rgba(124,58,237,.5)',borderRadius:4},
+      {label:'Max Lift %',data:[40,25,50,35,30,40],backgroundColor:'rgba(16,185,129,.5)',borderRadius:4}
+    ]
+  },options:opts({scales:{x:{grid:{display:false},ticks:{color:text,maxRotation:45,font:{size:10}}},y:{grid:{color:gridColor},ticks:{color:muted,callback:v=>v+'%'}}}})
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Primius.ai — Marketing Psychology Analysis</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0b0f1a;--card:#131a2e;--accent:#6c5ce7;--accent2:#00cec9;--red:#ff6b6b;--orange:#fdcb6e;--green:#00b894;--text:#e2e8f0;--muted:#8892b0;--border:#1e293b;--glass:rgba(255,255,255,.04)}
+body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.6;overflow-x:hidden}
+.container{max-width:1340px;margin:0 auto;padding:0 24px}
+
+/* Header */
+header{padding:48px 0 32px;text-align:center;position:relative}
+header::after{content:'';position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:120px;height:2px;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+h1{font-size:2.4rem;font-weight:700;background:linear-gradient(135deg,#fff,var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+header p{color:var(--muted);margin-top:8px;font-size:1.05rem}
+.score-hero{display:flex;justify-content:center;gap:48px;margin-top:32px;flex-wrap:wrap}
+.score-circle{text-align:center}
+.score-circle .num{font-size:3rem;font-weight:800}
+.score-circle .label{font-size:.85rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+.current .num{color:var(--red)}
+.potential .num{color:var(--green)}
+
+/* Tabs */
+.tabs{display:flex;justify-content:center;gap:6px;margin:40px 0 32px;flex-wrap:wrap}
+.tab{padding:10px 22px;border-radius:8px;cursor:pointer;font-size:.9rem;font-weight:500;background:var(--glass);border:1px solid var(--border);color:var(--muted);transition:.2s}
+.tab:hover,.tab.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+
+/* Section */
+section{display:none;animation:fadeIn .4s}
+section.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+
+/* Cards */
+.grid{display:grid;gap:20px;margin-bottom:40px}
+.grid-2{grid-template-columns:repeat(auto-fit,minmax(420px,1fr))}
+.grid-3{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:28px;position:relative;overflow:hidden;transition:.25s}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card h3{font-size:1.15rem;margin-bottom:8px;display:flex;align-items:center;gap:10px}
+.card p,.card li{color:var(--muted);font-size:.92rem}
+.card ul{padding-left:18px;margin-top:8px}
+.card li{margin-bottom:4px}
+
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.5px}
+.badge-red{background:rgba(255,107,107,.15);color:var(--red)}
+.badge-orange{background:rgba(253,203,110,.15);color:var(--orange)}
+.badge-green{background:rgba(0,184,148,.15);color:var(--green)}
+.badge-accent{background:rgba(108,92,231,.15);color:var(--accent)}
+
+/* Chart containers */
+.chart-wrap{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:28px;margin-bottom:24px}
+.chart-wrap h3{margin-bottom:16px;font-size:1.1rem}
+canvas{max-height:400px}
+
+/* Before/After */
+.compare{display:grid;grid-template-columns:1fr 40px 1fr;gap:0;align-items:stretch;margin-bottom:24px}
+.compare-side{background:var(--card);border:1px solid var(--border);padding:24px;border-radius:14px}
+.compare-side h4{font-size:.8rem;text-transform:uppercase;letter-spacing:1px;margin-bottom:12px}
+.compare-side.before h4{color:var(--red)}
+.compare-side.after h4{color:var(--green)}
+.compare-arrow{display:flex;align-items:center;justify-content:center;font-size:1.5rem;color:var(--accent)}
+.compare-side blockquote{font-style:italic;color:var(--muted);border-left:3px solid var(--border);padding-left:14px;margin:8px 0;font-size:.9rem}
+.compare-side.after blockquote{border-left-color:var(--green)}
+
+/* Priority list */
+.priority-item{display:flex;gap:16px;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:20px 24px;margin-bottom:12px;align-items:flex-start;transition:.2s}
+.priority-item:hover{border-color:var(--accent)}
+.priority-num{min-width:38px;height:38px;display:flex;align-items:center;justify-content:center;border-radius:10px;font-weight:700;font-size:1rem}
+.priority-item .info h4{margin-bottom:4px}
+.priority-item .info p{color:var(--muted);font-size:.88rem}
+.impact{display:inline-block;margin-left:8px;font-size:.75rem;padding:2px 8px;border-radius:12px}
+
+/* Test cards */
+.test-card{border-left:3px solid var(--accent)}
+.test-card .expected{color:var(--green);font-weight:600;font-size:.95rem;margin-top:8px}
+
+/* Hero mockup */
+.mockup{background:linear-gradient(135deg,#1a1a2e,#16213e);border:1px solid var(--border);border-radius:16px;padding:48px 40px;text-align:center;max-width:800px;margin:0 auto 40px;position:relative;overflow:hidden}
+.mockup::before{content:'';position:absolute;top:-60%;left:-30%;width:160%;height:160%;background:radial-gradient(circle,rgba(108,92,231,.08),transparent 60%);pointer-events:none}
+.mockup h2{font-size:1.8rem;font-weight:700;margin-bottom:12px;background:linear-gradient(135deg,#fff,var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.mockup .sub{color:var(--muted);max-width:560px;margin:0 auto 24px;font-size:.95rem}
+.mockup .logos{display:flex;justify-content:center;gap:24px;margin-bottom:28px;flex-wrap:wrap}
+.mockup .logo-placeholder{width:80px;height:32px;background:rgba(255,255,255,.06);border-radius:6px}
+.mockup .form-mock{display:flex;max-width:480px;margin:0 auto 20px;gap:0;border-radius:10px;overflow:hidden;border:1px solid var(--border)}
+.mockup .form-mock input{flex:1;padding:14px 18px;background:rgba(255,255,255,.04);border:none;color:var(--text);font-size:.95rem;outline:none}
+.mockup .form-mock button{padding:14px 28px;background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;color:#fff;font-weight:600;cursor:pointer;white-space:nowrap}
+.mockup .trust{display:flex;justify-content:center;gap:20px;flex-wrap:wrap;margin-top:16px}
+.mockup .trust span{color:var(--muted);font-size:.82rem}
+.mockup .testimonial{margin-top:24px;padding:16px 24px;background:rgba(255,255,255,.03);border-radius:10px;max-width:520px;margin-left:auto;margin-right:auto;text-align:left}
+.mockup .testimonial q{color:var(--text);font-size:.9rem;font-style:italic}
+.mockup .testimonial cite{display:block;margin-top:6px;color:var(--muted);font-size:.8rem;font-style:normal}
+
+/* Footer */
+footer{text-align:center;padding:48px 0;color:var(--muted);font-size:.85rem;border-top:1px solid var(--border);margin-top:40px}
+
+@media(max-width:680px){
+  .grid-2,.grid-3{grid-template-columns:1fr}
+  .compare{grid-template-columns:1fr;gap:12px}
+  .compare-arrow{transform:rotate(90deg)}
+  h1{font-size:1.6rem}
+  .mockup{padding:28px 20px}
+  .mockup h2{font-size:1.3rem}
+}
+</style>
+</head>
+<body>
+
+<header class="container">
+  <h1>Primius.ai — Marketing Psychology Audit</h1>
+  <p>Analysis of 70+ psychological principles applied to the platform</p>
+  <div class="score-hero">
+    <div class="score-circle current"><div class="num">28%</div><div class="label">Current Score</div></div>
+    <div class="score-circle potential"><div class="num">83%</div><div class="label">Potential Score</div></div>
+  </div>
+</header>
+
+<div class="container">
+  <div class="tabs">
+    <div class="tab active" data-tab="scorecard">Scorecard</div>
+    <div class="tab" data-tab="weaknesses">Weaknesses</div>
+    <div class="tab" data-tab="rewrites">Before / After</div>
+    <div class="tab" data-tab="priorities">Priority Roadmap</div>
+    <div class="tab" data-tab="tests">A/B Tests</div>
+    <div class="tab" data-tab="mockup">Hero Mockup</div>
+  </div>
+
+  <!-- SCORECARD -->
+  <section id="scorecard" class="active">
+    <div class="grid grid-2">
+      <div class="chart-wrap">
+        <h3>Psychology Scorecard — Current vs Potential</h3>
+        <canvas id="radarChart"></canvas>
+      </div>
+      <div class="chart-wrap">
+        <h3>Gap Analysis (Points to Gain)</h3>
+        <canvas id="gapChart"></canvas>
+      </div>
+    </div>
+    <div class="grid grid-2">
+      <div class="chart-wrap">
+        <h3>Current Score Breakdown</h3>
+        <canvas id="currentBar"></canvas>
+      </div>
+      <div class="chart-wrap">
+        <h3>Overall Score Distribution</h3>
+        <canvas id="doughnutChart"></canvas>
+      </div>
+    </div>
+
+    <div class="grid grid-3">
+      <div class="card"><h3>Social Proof</h3><div style="display:flex;justify-content:space-between;margin-top:12px"><div><span class="badge badge-red">Current: 0/10</span></div><div><span class="badge badge-green">Target: 9/10</span></div></div><p style="margin-top:10px">Zero testimonials, customer counts, or brand logos. Biggest gap on the platform.</p></div>
+      <div class="card"><h3>Scarcity / Urgency</h3><div style="display:flex;justify-content:space-between;margin-top:12px"><div><span class="badge badge-red">Current: 0/10</span></div><div><span class="badge badge-green">Target: 7/10</span></div></div><p style="margin-top:10px">No time-limited offers, no real-time activity, no reason to act now.</p></div>
+      <div class="card"><h3>Anchoring</h3><div style="display:flex;justify-content:space-between;margin-top:12px"><div><span class="badge badge-red">Current: 0/10</span></div><div><span class="badge badge-green">Target: 7/10</span></div></div><p style="margin-top:10px">No pricing visible = no expectation anchor. Users fear enterprise pricing.</p></div>
+      <div class="card"><h3>Loss Aversion</h3><div style="display:flex;justify-content:space-between;margin-top:12px"><div><span class="badge badge-orange">Current: 4/10</span></div><div><span class="badge badge-green">Target: 9/10</span></div></div><p style="margin-top:10px">Headlines focus on gains not losses. Losses feel 2x stronger psychologically.</p></div>
+      <div class="card"><h3>Simplicity (Hick's Law)</h3><div style="display:flex;justify-content:space-between;margin-top:12px"><div><span class="badge badge-orange">Current: 5/10</span></div><div><span class="badge badge-green">Target: 9/10</span></div></div><p style="margin-top:10px">5 products shown equally = decision paralysis. Needs guided choice architecture.</p></div>
+      <div class="card"><h3>Framing</h3><div style="display:flex;justify-content:space-between;margin-top:12px"><div><span class="badge badge-orange">Current: 5/10</span></div><div><span class="badge badge-green">Target: 8/10</span></div></div><p style="margin-top:10px">Negative framing ("automate repetition") reminds of tedium rather than aspiration.</p></div>
+      <div class="card"><h3>Reciprocity</h3><div style="display:flex;justify-content:space-between;margin-top:12px"><div><span class="badge badge-green">Current: 6/10</span></div><div><span class="badge badge-green">Target: 9/10</span></div></div><p style="margin-top:10px">Free reports are good. Could upgrade with tools, extensions, calculators.</p></div>
+      <div class="card"><h3>Authority</h3><div style="display:flex;justify-content:space-between;margin-top:12px"><div><span class="badge badge-red">Current: 2/10</span></div><div><span class="badge badge-green">Target: 8/10</span></div></div><p style="margin-top:10px">No credentials, certifications, "As Featured In," or expert endorsements.</p></div>
+    </div>
+  </section>
+
+  <!-- WEAKNESSES -->
+  <section id="weaknesses">
+    <div class="grid grid-2">
+      <div class="card" style="border-left:3px solid var(--red)">
+        <h3><span class="badge badge-red">Critical</span> Curse of Knowledge</h3>
+        <p>"Hybrid AI," "Intelligent RPA," "Agentic workflows" assume user understanding. Creates cognitive load and friction. Visitors can't determine if this solves their problem.</p>
+        <ul><li>Replace jargon with outcome-focused language</li><li>Add one-sentence plain-English explanations</li><li>Test copy with people unfamiliar with AI/RPA</li></ul>
+      </div>
+      <div class="card" style="border-left:3px solid var(--red)">
+        <h3><span class="badge badge-red">Critical</span> Missing Social Proof</h3>
+        <p>Zero testimonials, zero customer counts, zero logos. Nothing overcomes Status-Quo Bias. Visitors have no evidence this works for anyone.</p>
+        <ul><li>Add customer count in hero section</li><li>Show 6-8 recognizable brand logos</li><li>Include specific metric testimonials</li></ul>
+      </div>
+      <div class="card" style="border-left:3px solid var(--red)">
+        <h3><span class="badge badge-red">Critical</span> No Scarcity / Urgency</h3>
+        <p>No time-limited offers, no real-time activity indicators. Visitors have zero reason to act now instead of later—so they leave.</p>
+        <ul><li>Add genuine limited-time offers</li><li>Show real-time activity feed</li><li>Add countdown for free report availability</li></ul>
+      </div>
+      <div class="card" style="border-left:3px solid var(--red)">
+        <h3><span class="badge badge-red">Critical</span> No Anchoring</h3>
+        <p>No pricing visible means no expectation anchor. Users imagine enterprise pricing and abandon before they even qualify.</p>
+        <ul><li>Show "Starting at $X/month"</li><li>Anchor with enterprise price first, then reveal affordable tier</li></ul>
+      </div>
+      <div class="card" style="border-left:3px solid var(--orange)">
+        <h3><span class="badge badge-orange">High</span> Paradox of Choice</h3>
+        <p>5 products shown with equal weight creates decision paralysis. Users don't know where to start and bail.</p>
+        <ul><li>Lead with one recommended product</li><li>Add "Most Popular" badge</li><li>Create diagnostic quiz to guide users</li></ul>
+      </div>
+      <div class="card" style="border-left:3px solid var(--orange)">
+        <h3><span class="badge badge-orange">High</span> Weak Loss Aversion</h3>
+        <p>Headlines emphasize gains ("Accelerate Growth") not losses. Psychologically, losses feel 2x stronger than equivalent gains.</p>
+        <ul><li>Reframe hero around what they're losing</li><li>Add cost calculator for manual processes</li></ul>
+      </div>
+      <div class="card" style="border-left:3px solid var(--orange)">
+        <h3><span class="badge badge-orange">High</span> Weak Authority Signals</h3>
+        <p>No "As Featured In," no certifications, no expert endorsements. Unknown brand lacks all credibility markers.</p>
+        <ul><li>Add press/media badges</li><li>Show SOC 2, GDPR badges</li><li>Feature founder credentials</li></ul>
+      </div>
+      <div class="card" style="border-left:3px solid var(--orange)">
+        <h3><span class="badge badge-orange">High</span> High Activation Energy</h3>
+        <p>Form offers URL or file upload—a micro-decision that adds friction. Even small choices reduce completion rates.</p>
+        <ul><li>Single primary path: "Enter your website"</li><li>Hide secondary option in small text below</li></ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- BEFORE / AFTER -->
+  <section id="rewrites">
+    <h2 style="text-align:center;margin-bottom:28px;font-size:1.3rem">Copy Rewrites Using Psychology</h2>
+
+    <div class="compare">
+      <div class="compare-side before">
+        <h4>Before — Hero Headline</h4>
+        <blockquote>"Automate Repetition. Accelerate Growth"</blockquote>
+        <p style="color:var(--muted);font-size:.85rem;margin-top:10px">Gain-framed. Reminds of tedium. No specificity.</p>
+      </div>
+      <div class="compare-arrow">&#10132;</div>
+      <div class="compare-side after">
+        <h4>After — Loss Aversion + Specificity</h4>
+        <blockquote>"Stop Losing 15+ Hours Weekly on Manual Sales Tasks"</blockquote>
+        <p style="color:var(--muted);font-size:.85rem;margin-top:10px">Loss-framed (2x stronger). Specific number. Speaks to pain.</p>
+      </div>
+    </div>
+
+    <div class="compare">
+      <div class="compare-side before">
+        <h4>Before — Subheadline</h4>
+        <blockquote>"Hybrid AI that combines Intelligent RPA with Agentic workflows for unprecedented automation"</blockquote>
+        <p style="color:var(--muted);font-size:.85rem;margin-top:10px">Jargon-heavy. Curse of Knowledge. No social proof.</p>
+      </div>
+      <div class="compare-arrow">&#10132;</div>
+      <div class="compare-side after">
+        <h4>After — Social Proof + Jobs to Be Done</h4>
+        <blockquote>"Join 2,400+ teams using AI to automate lead discovery, outreach, and CRM updates—while you focus on closing deals"</blockquote>
+        <p style="color:var(--muted);font-size:.85rem;margin-top:10px">Social proof. Outcome-focused. Plain language.</p>
+      </div>
+    </div>
+
+    <div class="compare">
+      <div class="compare-side before">
+        <h4>Before — CTA Button</h4>
+        <blockquote>"Start Your Experience"</blockquote>
+        <p style="color:var(--muted);font-size:.85rem;margin-top:10px">Vague. No value proposition in the button itself.</p>
+      </div>
+      <div class="compare-arrow">&#10132;</div>
+      <div class="compare-side after">
+        <h4>After — Specificity + Reciprocity</h4>
+        <blockquote>"Get My Free Leads &rarr;"</blockquote>
+        <p style="color:var(--muted);font-size:.85rem;margin-top:10px">Specific outcome. "My" creates ownership (Endowment). Arrow implies progress.</p>
+      </div>
+    </div>
+
+    <div class="compare">
+      <div class="compare-side before">
+        <h4>Before — Value Prop Section</h4>
+        <blockquote>"Combines the precision of RPA with the intelligence of AI agents"</blockquote>
+        <p style="color:var(--muted);font-size:.85rem;margin-top:10px">Feature-focused. Technical. Doesn't speak to user benefit.</p>
+      </div>
+      <div class="compare-arrow">&#10132;</div>
+      <div class="compare-side after">
+        <h4>After — Jobs to Be Done + Contrast</h4>
+        <blockquote>"AI workers that complete tasks like a human teammate—but 10x faster, 24/7, with zero errors"</blockquote>
+        <p style="color:var(--muted);font-size:.85rem;margin-top:10px">Relatable analogy. Contrast Effect. Specific advantages.</p>
+      </div>
+    </div>
+
+    <div class="compare">
+      <div class="compare-side before">
+        <h4>Before — Trust Section</h4>
+        <blockquote>(No trust indicators present)</blockquote>
+        <p style="color:var(--muted);font-size:.85rem;margin-top:10px">Completely missing. Biggest conversion killer.</p>
+      </div>
+      <div class="compare-arrow">&#10132;</div>
+      <div class="compare-side after">
+        <h4>After — Authority + Social Proof</h4>
+        <blockquote>"Trusted by 2,400+ teams &bull; SOC 2 Certified &bull; As seen in TechCrunch &bull; 4.8/5 on G2"</blockquote>
+        <p style="color:var(--muted);font-size:.85rem;margin-top:10px">Authority badges + social proof + third-party validation.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- PRIORITIES -->
+  <section id="priorities">
+    <h2 style="text-align:center;margin-bottom:8px;font-size:1.3rem">Implementation Roadmap</h2>
+    <p style="text-align:center;color:var(--muted);margin-bottom:28px">Ranked by expected conversion impact</p>
+
+    <div class="chart-wrap" style="margin-bottom:32px">
+      <h3>Expected Conversion Lift by Initiative</h3>
+      <canvas id="impactChart"></canvas>
+    </div>
+
+    <h3 style="margin-bottom:12px"><span class="badge badge-red">This Week</span> Immediate Wins</h3>
+    <div class="priority-item"><div class="priority-num" style="background:rgba(255,107,107,.15);color:var(--red)">1</div><div class="info"><h4>Add Social Proof <span class="impact" style="background:rgba(0,184,148,.15);color:var(--green)">+25-40% conversions</span></h4><p>Customer count in hero, 6-8 logo badges, 2-3 testimonials with photos and specific metrics.</p></div></div>
+    <div class="priority-item"><div class="priority-num" style="background:rgba(255,107,107,.15);color:var(--red)">2</div><div class="info"><h4>Simplify Jargon <span class="impact" style="background:rgba(0,184,148,.15);color:var(--green)">+15-20% engagement</span></h4><p>Replace "Hybrid AI" with "AI automation." Replace "Agentic workflows" with "AI workers." Add plain-English explanations.</p></div></div>
+    <div class="priority-item"><div class="priority-num" style="background:rgba(255,107,107,.15);color:var(--red)">3</div><div class="info"><h4>Reframe with Loss Aversion <span class="impact" style="background:rgba(0,184,148,.15);color:var(--green)">+15-25% conversions</span></h4><p>"Stop Wasting 15+ Hours Weekly" + add ROI calculator for manual process costs.</p></div></div>
+
+    <h3 style="margin:28px 0 12px"><span class="badge badge-orange">This Month</span> High Impact</h3>
+    <div class="priority-item"><div class="priority-num" style="background:rgba(253,203,110,.15);color:var(--orange)">4</div><div class="info"><h4>Guide Choice (Paradox of Choice) <span class="impact" style="background:rgba(0,184,148,.15);color:var(--green)">+30-50% CTA clicks</span></h4><p>Add "Most Popular" badge to PrimeLeads. Create 3-question quiz. Simplify to 3 tiers.</p></div></div>
+    <div class="priority-item"><div class="priority-num" style="background:rgba(253,203,110,.15);color:var(--orange)">5</div><div class="info"><h4>Add Genuine Urgency <span class="impact" style="background:rgba(0,184,148,.15);color:var(--green)">+10-20% conversions</span></h4><p>Real-time social proof ("3 businesses automated in the last hour"), time-limited free report.</p></div></div>
+    <div class="priority-item"><div class="priority-num" style="background:rgba(253,203,110,.15);color:var(--orange)">6</div><div class="info"><h4>Show Authority Signals <span class="impact" style="background:rgba(0,184,148,.15);color:var(--green)">+10-15% trust</span></h4><p>"Featured In" press section, SOC 2 / GDPR badges, founder credentials.</p></div></div>
+    <div class="priority-item"><div class="priority-num" style="background:rgba(253,203,110,.15);color:var(--orange)">7</div><div class="info"><h4>Optimize Forms <span class="impact" style="background:rgba(0,184,148,.15);color:var(--green)">+20-30% completions</span></h4><p>Single-field hero form. Remove micro-decisions. Multi-step progressive disclosure.</p></div></div>
+
+    <h3 style="margin:28px 0 12px"><span class="badge badge-accent">Next Quarter</span> Strategic</h3>
+    <div class="priority-item"><div class="priority-num" style="background:rgba(108,92,231,.15);color:var(--accent)">8</div><div class="info"><h4>Create IKEA Effect</h4><p>Visual workflow builder preview. Let users configure automation before signup. Customization = ownership.</p></div></div>
+    <div class="priority-item"><div class="priority-num" style="background:rgba(108,92,231,.15);color:var(--accent)">9</div><div class="info"><h4>Build Reciprocity Loop</h4><p>Upgrade free report to 30 leads + competitive analysis. Add free Chrome extension or ROI calculator tool.</p></div></div>
+    <div class="priority-item"><div class="priority-num" style="background:rgba(108,92,231,.15);color:var(--accent)">10</div><div class="info"><h4>Design Peak Moments</h4><p>Surprise bonus leads in report. Celebrate user milestones. Personal onboarding video from founder.</p></div></div>
+  </section>
+
+  <!-- A/B TESTS -->
+  <section id="tests">
+    <h2 style="text-align:center;margin-bottom:28px;font-size:1.3rem">Recommended A/B Tests</h2>
+    <div class="grid grid-3">
+      <div class="card test-card">
+        <h3>Test 1: Social Proof</h3>
+        <p><strong>Control:</strong> Current hero (no social proof)</p>
+        <p><strong>Variant:</strong> "Join 2,400+ teams" + logo bar + testimonial quote</p>
+        <p><strong>Metric:</strong> Free trial signup rate</p>
+        <div class="expected">Expected lift: +25-40%</div>
+      </div>
+      <div class="card test-card">
+        <h3>Test 2: Loss vs Gain Framing</h3>
+        <p><strong>Control:</strong> "Accelerate Growth"</p>
+        <p><strong>Variant:</strong> "Stop Losing 15 Hours Weekly to Manual Tasks"</p>
+        <p><strong>Metric:</strong> Hero CTA click rate</p>
+        <div class="expected">Expected lift: +15-25%</div>
+      </div>
+      <div class="card test-card">
+        <h3>Test 3: Choice Reduction</h3>
+        <p><strong>Control:</strong> 5 products shown equally</p>
+        <p><strong>Variant:</strong> "Most teams start here" badge on PrimeLeads + collapse others</p>
+        <p><strong>Metric:</strong> Product page clicks</p>
+        <div class="expected">Expected lift: +30-50%</div>
+      </div>
+      <div class="card test-card">
+        <h3>Test 4: CTA Copy</h3>
+        <p><strong>Control:</strong> "Start Your Experience"</p>
+        <p><strong>Variant:</strong> "Get My Free Leads &rarr;"</p>
+        <p><strong>Metric:</strong> Button click rate</p>
+        <div class="expected">Expected lift: +20-35%</div>
+      </div>
+      <div class="card test-card">
+        <h3>Test 5: Single vs Multi-field Form</h3>
+        <p><strong>Control:</strong> URL input + file upload option</p>
+        <p><strong>Variant:</strong> Single URL input only</p>
+        <p><strong>Metric:</strong> Form completion rate</p>
+        <div class="expected">Expected lift: +20-30%</div>
+      </div>
+      <div class="card test-card">
+        <h3>Test 6: Urgency Elements</h3>
+        <p><strong>Control:</strong> No urgency signals</p>
+        <p><strong>Variant:</strong> "14 businesses analyzed today" + 24h countdown</p>
+        <p><strong>Metric:</strong> Same-session conversions</p>
+        <div class="expected">Expected lift: +10-20%</div>
+      </div>
+    </div>
+
+    <div class="chart-wrap" style="margin-top:24px">
+      <h3>Expected Conversion Lift Range by Test</h3>
+      <canvas id="testChart"></canvas>
+    </div>
+  </section>
+
+  <!-- HERO MOCKUP -->
+  <section id="mockup">
+    <h2 style="text-align:center;margin-bottom:8px;font-size:1.3rem">Optimized Hero Section</h2>
+    <p style="text-align:center;color:var(--muted);margin-bottom:28px">Applying: Loss Aversion, Social Proof, Specificity, Low Activation Energy, Authority</p>
+
+    <div class="mockup">
+      <h2>Stop Losing 15+ Hours Weekly on Manual Sales Tasks</h2>
+      <p class="sub">Join 2,400+ teams using AI to automate lead discovery, outreach, and CRM updates—while you focus on closing deals.</p>
+      <div class="logos">
+        <div class="logo-placeholder"></div>
+        <div class="logo-placeholder"></div>
+        <div class="logo-placeholder"></div>
+        <div class="logo-placeholder"></div>
+        <div class="logo-placeholder"></div>
+        <div class="logo-placeholder"></div>
+      </div>
+      <div class="form-mock">
+        <input type="text" placeholder="yourcompany.com" readonly>
+        <button>Get My Free Leads &rarr;</button>
+      </div>
+      <div class="trust">
+        <span>&#10003; No credit card required</span>
+        <span>&#10003; 2-minute setup</span>
+        <span>&#10003; SOC 2 Certified</span>
+      </div>
+      <div class="testimonial">
+        <q>PrimeLeads found 47 qualified prospects in our ICP in 48 hours. We closed 3 deals in week one.</q>
+        <cite>— Sarah Chen, VP Sales at TechCorp</cite>
+      </div>
+    </div>
+
+    <div class="grid grid-3" style="margin-top:24px">
+      <div class="card">
+        <h3 style="color:var(--accent)">Psychology Applied</h3>
+        <ul>
+          <li><strong>Loss Aversion</strong> — "Stop Losing" framing</li>
+          <li><strong>Specificity</strong> — "15+ hours," "47 prospects"</li>
+          <li><strong>Social Proof</strong> — "2,400+ teams" + logos</li>
+          <li><strong>Endowment</strong> — "My Free Leads"</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3 style="color:var(--accent2)">Friction Removed</h3>
+        <ul>
+          <li><strong>Single field</strong> — one input only</li>
+          <li><strong>No micro-decisions</strong> — removed upload option</li>
+          <li><strong>Trust signals</strong> — no CC, fast setup</li>
+          <li><strong>Low commitment</strong> — "Free" repeated</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3 style="color:var(--green)">Expected Impact</h3>
+        <ul>
+          <li><strong>+30-60%</strong> trial signups</li>
+          <li><strong>+25%</strong> time on page</li>
+          <li><strong>-40%</strong> bounce rate</li>
+          <li><strong>+50%</strong> form completions</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</div>
+
+<footer class="container">
+  <p>Primius.ai Marketing Psychology Audit &mdash; Generated Feb 2026</p>
+</footer>
+
+<script>
+// Tab navigation
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('section').forEach(s => s.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById(tab.dataset.tab).classList.add('active');
+  });
+});
+
+const labels = ['Social Proof','Scarcity','Anchoring','Loss Aversion','Simplicity','Framing','Reciprocity','Authority'];
+const current = [0,0,0,4,5,5,6,2];
+const potential = [9,7,7,9,9,8,9,8];
+const gap = potential.map((v,i) => v - current[i]);
+
+// Radar
+new Chart(document.getElementById('radarChart'), {
+  type: 'radar',
+  data: {
+    labels,
+    datasets: [
+      {label:'Current',data:current,backgroundColor:'rgba(255,107,107,.15)',borderColor:'#ff6b6b',pointBackgroundColor:'#ff6b6b',pointRadius:4},
+      {label:'Potential',data:potential,backgroundColor:'rgba(0,184,148,.1)',borderColor:'#00b894',pointBackgroundColor:'#00b894',pointRadius:4}
+    ]
+  },
+  options:{
+    scales:{r:{min:0,max:10,ticks:{stepSize:2,color:'#8892b0',backdropColor:'transparent'},grid:{color:'rgba(255,255,255,.06)'},pointLabels:{color:'#e2e8f0',font:{size:11}}}},
+    plugins:{legend:{labels:{color:'#e2e8f0'}}}
+  }
+});
+
+// Gap bar
+new Chart(document.getElementById('gapChart'), {
+  type: 'bar',
+  data: {
+    labels,
+    datasets: [{label:'Points to Gain',data:gap,backgroundColor:gap.map(v=>v>=7?'rgba(255,107,107,.7)':v>=5?'rgba(253,203,110,.7)':'rgba(0,184,148,.7)'),borderRadius:6}]
+  },
+  options:{indexAxis:'y',scales:{x:{max:10,grid:{color:'rgba(255,255,255,.05)'},ticks:{color:'#8892b0'}},y:{grid:{display:false},ticks:{color:'#e2e8f0'}}},plugins:{legend:{display:false}}}
+});
+
+// Current bar
+new Chart(document.getElementById('currentBar'), {
+  type: 'bar',
+  data: {
+    labels,
+    datasets: [{label:'Score /10',data:current,backgroundColor:current.map(v=>v<=2?'rgba(255,107,107,.7)':v<=5?'rgba(253,203,110,.7)':'rgba(0,184,148,.7)'),borderRadius:6}]
+  },
+  options:{scales:{y:{max:10,grid:{color:'rgba(255,255,255,.05)'},ticks:{color:'#8892b0'}},x:{grid:{display:false},ticks:{color:'#e2e8f0',maxRotation:45}}},plugins:{legend:{display:false}}}
+});
+
+// Doughnut
+new Chart(document.getElementById('doughnutChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Current Score','Remaining Potential'],
+    datasets: [{data:[22,58],backgroundColor:['rgba(255,107,107,.8)','rgba(255,255,255,.06)'],borderWidth:0,spacing:4}]
+  },
+  options:{cutout:'72%',plugins:{legend:{labels:{color:'#e2e8f0'}},tooltip:{callbacks:{label:ctx=>ctx.label+': '+ctx.raw+'/80 pts'}}}}
+});
+
+// Impact chart
+new Chart(document.getElementById('impactChart'), {
+  type: 'bar',
+  data: {
+    labels: ['Social Proof','Choice Reduction','CTA Optimization','Form Simplification','Loss Framing','Jargon Simplification','Urgency Elements','Authority Signals'],
+    datasets: [
+      {label:'Min Lift %',data:[25,30,20,20,15,15,10,10],backgroundColor:'rgba(108,92,231,.5)',borderRadius:6},
+      {label:'Max Lift %',data:[15,20,15,10,10,5,10,5],backgroundColor:'rgba(0,206,201,.5)',borderRadius:6}
+    ]
+  },
+  options:{scales:{x:{stacked:true,grid:{display:false},ticks:{color:'#e2e8f0',maxRotation:45}},y:{stacked:true,grid:{color:'rgba(255,255,255,.05)'},ticks:{color:'#8892b0',callback:v=>v+'%'}}},plugins:{legend:{labels:{color:'#e2e8f0'}},tooltip:{callbacks:{label:ctx=>ctx.dataset.label+': +'+ctx.raw+'%'}}}}
+});
+
+// Test chart
+new Chart(document.getElementById('testChart'), {
+  type: 'bar',
+  data: {
+    labels: ['Social Proof','Loss Framing','Choice Reduction','CTA Copy','Single Field Form','Urgency'],
+    datasets: [
+      {label:'Min Lift',data:[25,15,30,20,20,10],backgroundColor:'rgba(108,92,231,.6)',borderRadius:4},
+      {label:'Max Lift',data:[40,25,50,35,30,20],backgroundColor:'rgba(0,184,148,.6)',borderRadius:4}
+    ]
+  },
+  options:{scales:{x:{grid:{display:false},ticks:{color:'#e2e8f0',maxRotation:45}},y:{grid:{color:'rgba(255,255,255,.05)'},ticks:{color:'#8892b0',callback:v=>v+'%'}}},plugins:{legend:{labels:{color:'#e2e8f0'}}}}
+});
+</script>
+</body>
+</html>
